@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>台東伯朗大道 3D 語音導覽</title>
+<meta name="description" content="在瀏覽器裡騎進池上稻浪：台東伯朗大道 3D 場景、台灣華語語音導覽、必拍點、交通方式與車輛管制規範。">
+<meta name="theme-color" content="#5d3a1f">
+<meta property="og:title" content="台東伯朗大道 3D 語音導覽">
+<meta property="og:description" content="3D 場景、語音導覽、必拍點、交通與車輛管制規範。">
+<meta property="og:image" content="https://isvincent.github.io/3D-BrownAvenue/icons/og.jpg">
+<meta property="og:url" content="https://isvincent.github.io/3D-BrownAvenue/">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_TW">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="伯朗大道 3D">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/","rapier":"./vendor/rapier/rapier.mjs"}}
+</script>
+</head>
+<body class="booting">
+<canvas id="view" aria-label="伯朗大道 3D 場景。拖曳旋轉，滾輪或雙指縮放。" tabindex="0"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<div id="tip" role="tooltip" hidden></div>
+
+<header id="top">
+  <button class="plate brand" id="home" title="回到全景"><strong>伯朗大道</strong><small>台東池上 3D 導覽</small></button>
+  <nav id="nav" class="plate" aria-label="旅遊資訊">
+    <button data-page="photos">必拍亮點</button><button data-page="transport">交通</button><button data-page="rules">入園規範</button><button data-page="nearby">周邊旅遊</button><button data-page="map">真實地圖</button><button data-page="dash">儀表板</button>
+  </nav>
+  <div class="plate tools">
+    <button id="b-sound" aria-label="環境音與配樂" title="環境音與配樂" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+    <button id="b-voice" aria-label="語音設定" title="語音設定"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
+    <button id="b-install" hidden aria-label="安裝到裝置" title="安裝到裝置"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
+    <button id="b-full" aria-label="全螢幕" title="全螢幕"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button id="b-menu" aria-label="開啟選單" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+</header>
+
+<aside id="time" aria-label="時間與季節">
+  <button id="time-toggle" aria-expanded="true"><svg id="compass" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/><g id="needle"><path class="n" d="M20 5l4.5 15h-9z"/><path class="s" d="M20 35l4.5-15h-9z"/></g></svg><span><b id="t-clock">09:30</b><small id="t-month">10 月．抽穗轉黃</small></span></button>
+  <div class="time-body">
+    <label>時刻 <input type="range" id="r-hour" min="5" max="21" step="0.05" value="9.5" aria-label="一天中的時刻"></label>
+    <label>月份 <input type="range" id="r-month" min="1" max="12.9" step="0.1" value="10.7" aria-label="月份與稻作季節"></label>
+    <div class="seg" id="sky-seg" role="group" aria-label="天氣"><button data-sky="clear" aria-pressed="true">晴</button><button data-sky="mist" aria-pressed="false">薄霧</button><button data-sky="rain" aria-pressed="false">雨</button></div>
+    <p id="t-note"></p>
+  </div>
+</aside>
+
+<section id="card" aria-live="off">
+  <button id="card-toggle" aria-expanded="true" aria-label="收合或展開景點說明"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+  <h1 id="c-name"></h1><p id="c-lead"></p>
+  <div class="card-body"><dl id="c-facts"></dl><div id="c-lines"></div></div>
+</section>
+
+<section id="talk" hidden aria-live="polite"><button class="x" aria-label="結束對話">×</button><h2></h2><p></p><div class="qa"></div></section>
+
+<div id="ride" hidden>
+  <svg id="gauge" viewBox="0 0 200 120" role="img" aria-label="時速表"><path class="tr" d="M20 105a80 80 0 0 1 160 0"/><path class="ov" d="M20 105a80 80 0 0 1 160 0"/><path class="val" id="g-val" d="M20 105a80 80 0 0 1 160 0"/><g id="g-ticks"></g><text id="g-num" x="100" y="92">0</text><text class="u" x="100" y="110">km/h</text></svg>
+  <dl><div><dt>位置</dt><dd id="r-place">入口</dd></div><div><dt>距奉茶樹</dt><dd id="r-dist">1.5 km</dd></div><div><dt>本次騎乘</dt><dd id="r-trip">0 m</dd></div></dl>
+  <button class="btn small" id="r-bell">按鈴</button><button class="btn small" id="r-exit">下車</button>
+</div>
+<div id="stick" hidden aria-hidden="true"><i></i></div>
+<div id="warn" role="status" hidden></div>
+<div id="toast" role="status"></div>
+<p id="caption" aria-live="polite"></p>
+
+<footer id="road">
+  <div class="ctl">
+    <button id="b-prev" aria-label="上一站"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button id="b-play" class="go"><svg viewBox="0 0 24 24"><path class="pl" d="M8 5l11 7-11 7z"/><path class="pa" d="M8 5v14M16 5v14"/></svg><span>自動導覽</span></button>
+    <button id="b-next" aria-label="下一站"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <ol id="stops"></ol>
+  <div class="ctl act">
+    <button id="b-over"><svg viewBox="0 0 24 24"><path d="M3 18l6-9 4 5 3-4 5 8z"/></svg><span>回全景</span></button>
+    <button id="b-bike"><svg viewBox="0 0 24 24"><circle cx="6" cy="16" r="3.6"/><circle cx="18" cy="16" r="3.6"/><path d="M6 16l4-7h5l3 7M10 9l3 7H6M14 6h2.5"/></svg><span>騎單車</span></button>
+    <button id="b-cam"><svg viewBox="0 0 24 24"><path d="M4 8h4l1.5-2.5h5L16 8h4v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg><span>拍照</span></button>
+  </div>
+</footer>
+
+<div id="finder" hidden><div class="fr"></div><p></p><div class="fb"><button class="btn" id="f-shot">按下快門</button><button class="btn ghost" id="f-exit">離開取景</button></div></div>
+
+<dialog id="page"><div class="page-in"><header><nav id="page-nav" aria-label="資訊頁"></nav><button class="x" aria-label="關閉">×</button></header><article id="page-body" tabindex="-1"></article></div></dialog>
+
+<div id="start">
+  <div class="start-in">
+    <div class="plate big"><h1>伯朗大道</h1><p>台東池上．3D 語音導覽</p></div>
+    <p class="intro">從池上車站騎進稻浪，一路走到奉茶樹。13 站台灣華語導覽，月份、時刻與天氣都能自己調。</p>
+    <div class="start-act"><button class="btn go" id="s-auto" disabled>開始語音導覽</button><button class="btn" id="s-free" disabled>自己逛逛</button></div>
+    <div id="load"><i></i></div><p id="load-t" role="status">正在鋪設稻田…</p><p id="s-voice"></p>
+  </div>
+</div>
+<noscript><div class="fallback">本網站的 3D 場景需要啟用 JavaScript。伯朗大道全年管制非農用汽車、機車與電動機車進入；請步行或騎自行車。</div></noscript>
+<script src="vendor/gsap/gsap.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
